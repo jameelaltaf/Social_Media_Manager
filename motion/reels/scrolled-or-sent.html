@@ -1,0 +1,282 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Inter;src:url(../../assets/fonts/Inter-ExtraBold.otf);font-weight:800}
+@font-face{font-family:Serif;src:url(../fonts/InstrumentSerif-Italic.ttf);font-style:italic}
+:root{--navy:#13233F;--deep:#0B1730;--cream:#F4F1EA;--teal:#2FD3C4;--tealbg:#0F7F73;--coral:#FF7A6B;--muted:#9FB3C8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Inter;color:#fff}
+.scene{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.bgglow{position:absolute;inset:-200px;pointer-events:none}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:72px 72px}
+.cream .grid{background-image:linear-gradient(rgba(19,35,63,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(19,35,63,.045) 1px,transparent 1px)}
+.head{position:absolute;left:40px;right:40px;top:350px;text-align:center}
+.h1{font-weight:800;font-size:92px;letter-spacing:-3px;line-height:1.02}
+.h2{font-family:Serif;font-style:italic;font-size:98px;line-height:1.0;letter-spacing:-1px;margin-top:4px}
+.w{display:inline-block;white-space:pre}
+.card{position:absolute;background:#fff;color:var(--navy);border-radius:36px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.cream .card{box-shadow:0 30px 70px rgba(19,35,63,.18)}
+.row{display:flex;align-items:center;gap:20px}
+.av{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;color:#fff;flex-shrink:0}
+.pill{position:absolute;padding:20px 34px;border-radius:999px;font-weight:700;font-size:38px;white-space:nowrap}
+.tag{display:inline-block;padding:8px 18px;border-radius:999px;font-weight:700;font-size:22px;letter-spacing:2px}
+#top{position:absolute;left:60px;right:60px;top:250px;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:24px;letter-spacing:3px;z-index:20}
+#handle{display:flex;align-items:center;gap:14px}
+#dot{width:14px;height:14px;border-radius:50%;background:var(--teal);box-shadow:0 0 18px var(--teal)}
+#chip{padding:12px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06)}
+#caps{position:absolute;left:60px;right:60px;top:1268px;height:110px;display:flex;justify-content:center;align-items:center;gap:6px;z-index:20;font-weight:700;font-size:56px;letter-spacing:-1px}
+#caps .cw{display:inline-block;padding:4px 12px;border-radius:16px;white-space:pre}
+#smile{position:absolute;left:0;top:1395px;width:1080px;height:90px;z-index:20}
+</style></head>
+<body><div id="stage"></div>
+<script>
+// ---------------- timing (seconds). Lines are re-timed to the voiceover later. ----------------
+let LINES = [
+ {s:0.30,e:2.20,t:"Your clinic posts every week."},
+ {s:2.40,e:5.40,t:"But are those posts getting scrolled past, or sent?"},
+ {s:5.90,e:7.10,t:"A reposted meme."},
+ {s:7.30,e:9.40,t:"A stock photo of a perfect smile."},
+ {s:9.60,e:11.30,t:"\u201cHappy Monday from the team.\u201d"},
+ {s:11.50,e:13.20,t:"Scrolled past. Every time."},
+ {s:13.70,e:17.70,t:"Now try this: what to do if a filling falls out on a weekend."},
+ {s:17.90,e:20.30,t:"That\u2019s the post people send to a friend."},
+ {s:20.90,e:23.60,t:"Instagram favours original posts that people share."},
+ {s:23.80,e:27.00,t:"Your own team. Your own clinic. Your own answers."},
+ {s:27.70,e:29.60,t:"Want us to look over your feed?"},
+ {s:29.80,e:31.60,t:"Comment ORIGINAL."},
+];
+const SCENE_LINES=[[0,1],[2,5],[6,7],[8,9],[10,11]];
+const FPS=30;
+if (window.TIMING) LINES = window.TIMING;
+// scene boundaries derived from line timing
+const SC=[]; for(let k=0;k<SCENE_LINES.length;k++){const [a,b]=SCENE_LINES[k];
+  const start=k===0?0:(LINES[SCENE_LINES[k-1][1]].e+LINES[a].s)/2; SC.push({start,a,b});}
+for(let k=0;k<SC.length;k++) SC[k].end = k<SC.length-1?SC[k+1].start:LINES[LINES.length-1].e+0.45;
+const END_START=SC[SC.length-1].end, TOTAL=END_START+2.9;
+window.TOTAL=TOTAL;
+
+// ---------------- easing ----------------
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, ei=x=>x*x*x;
+const eexp=x=>x>=1?1:1-Math.pow(2,-10*x);
+const back=(x,s=1.7)=>{x=cl(x);return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2)};
+const spring=x=>{x=cl(x);return 1-Math.exp(-6*x)*Math.cos(9*x)}; // overshoot settle
+const lerp=(a,b,x)=>a+(b-a)*x;
+
+// ---------------- DOM helpers ----------------
+const $=(tag,cls,parent,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;(parent||stage).appendChild(e);return e};
+const stage=document.getElementById('stage');
+function setT(el,{x=0,y=0,s=1,r=0,o=1,b=0}={}){el.style.transform=`translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;el.style.opacity=o;el.style.filter=b>0.05?`blur(${b}px)`:'none'}
+const ICON={
+ send:c=>`<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>`,
+ heart:(c,f='none')=>`<svg width="44" height="44" viewBox="0 0 24 24" fill="${f}" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>`,
+ comment:c=>`<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg>`,
+ check:c=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+ x:c=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+ tooth:c=>`<svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"><path d="M7 3c-2.5 0-4 2-4 4.5 0 2.2 1 3.4 1.5 5.2.6 2.3.7 8.3 2.8 8.3 1.8 0 1.6-5.5 4.7-5.5s2.9 5.5 4.7 5.5c2.1 0 2.2-6 2.8-8.3.5-1.8 1.5-3 1.5-5.2C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/></svg>`,
+ hand:c=>`<svg width="96" height="96" viewBox="0 0 24 24" fill="${c}" stroke="#13233F" stroke-width="1"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l.1-1.3a1.5 1.5 0 0 1 3 .2V11a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.6 6.5-6 6.5h-.7c-2 0-3.6-1-4.6-2.6L4.2 14.6a1.5 1.5 0 0 1 2.4-1.8L9 15z"/></svg>`,
+ sparkle:c=>`<svg width="70" height="70" viewBox="0 0 24 24" fill="${c}"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>`,
+};
+
+// ---------------- scenes ----------------
+const BG=[
+ {cls:'',bg:'#13233F',glow:'radial-gradient(circle at 80% 12%, rgba(47,211,196,.22), transparent 45%), radial-gradient(circle at 10% 95%, rgba(47,211,196,.10), transparent 50%)'},
+ {cls:'',bg:'#0B1730',glow:'radial-gradient(circle at 50% 45%, rgba(255,122,107,.12), transparent 55%)'},
+ {cls:'cream',bg:'#F4F1EA',glow:'radial-gradient(circle at 85% 15%, rgba(47,211,196,.20), transparent 45%)'},
+ {cls:'',bg:'#0F7F73',glow:'radial-gradient(circle at 20% 10%, rgba(255,255,255,.18), transparent 45%), radial-gradient(circle at 90% 90%, rgba(11,23,48,.35), transparent 55%)'},
+ {cls:'',bg:'#13233F',glow:'radial-gradient(circle at 20% 15%, rgba(47,211,196,.22), transparent 45%)'},
+ {cls:'',bg:'#0B1730',glow:'radial-gradient(circle at 50% 42%, rgba(47,211,196,.25), transparent 50%)'},
+];
+const HEAD=[["Your clinic\u2019s posts:","scrolled past, or sent?"],["Scrolled past.","every time."],["Sent","to a friend."],["Instagram favours","originals."],["Want a feed check?","Comment ORIGINAL."],["",""]];
+const CHIP=["\u25CF MONDAY \u00B7 9:41 AM","FEED \u00B7 SCROLLING","DM \u00B7 SHARED","2026 \u00B7 ORIGINALITY","COMMENTS","FIRAS DIGITAL"];
+const scenes=BG.map((b,i)=>{const sc=$('div','scene '+b.cls);sc.style.background=b.bg;
+  const g=$('div','bgglow',sc);g.style.background=b.glow;$('div','grid',sc);
+  const hd=$('div','head',sc);const h1=$('div','h1',hd),h2=$('div','h2',hd);
+  const words=[];for(const [el,txt] of [[h1,HEAD[i][0]],[h2,HEAD[i][1]]]){txt.split(' ').forEach((w,j,arr)=>{const sp=$('span','w',el,w+(j<arr.length-1?' ':''));words.push(sp)})}
+  if(b.cls==='cream'){hd.style.color='#13233F'}
+  return {el:sc,glow:g,head:hd,words}});
+// Scene 4 headline accent colour
+scenes[4].head.querySelector('.h2').style.color='#2FD3C4';
+
+// --- S0 content: post card + two question pills
+const s0=scenes[0].el;
+const c0=$('div','card',s0);Object.assign(c0.style,{left:'210px',top:'600px',width:'660px',height:'520px',padding:'32px'});
+c0.innerHTML=`<div class="row"><div class="av" style="background:#2FD3C4;color:#13233F">YC</div><div><div style="font-weight:700;font-size:32px">your_clinic</div><div style="font-size:24px;color:#6B7A90">Sponsored? No. Just posted.</div></div></div>
+<div style="margin-top:26px;height:250px;border-radius:24px;background:linear-gradient(135deg,#E8EEF6,#CFDDEE);display:flex;align-items:center;justify-content:center">${ICON.tooth('#13233F')}</div>
+<div class="row" style="margin-top:24px;gap:30px">${ICON.heart('#13233F')}${ICON.comment('#13233F')}<span id="s0send">${ICON.send('#13233F')}</span></div>`;
+const q1=$('div','pill',s0,'Scrolled past?');Object.assign(q1.style,{left:'110px',top:'1060px',background:'#0B1730',border:'2px solid rgba(255,255,255,.18)'});
+const q2=$('div','pill',s0,'Sent?');Object.assign(q2.style,{left:'720px',top:'1060px',background:'#2FD3C4',color:'#13233F'});
+
+// --- S1 content: three feed cards flicked away
+const s1=scenes[1].el;
+const mk1=(html,bg)=>{const c=$('div','card',s1);Object.assign(c.style,{left:'190px',top:'640px',width:'700px',height:'560px',padding:'32px',background:bg||'#fff'});c.innerHTML=html;return c};
+const fc=[
+ mk1(`<div class="row"><div class="av" style="background:#FF7A6B">YC</div><div style="font-weight:700;font-size:30px">your_clinic</div><span class="tag" style="margin-left:auto;background:#FFE3DF;color:#C2412F">REPOSTED</span></div>
+  <div style="margin-top:30px;height:330px;border-radius:22px;background:#111;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:30px;font-weight:800;font-size:44px;line-height:1.1;text-transform:uppercase"><div>Me telling the dentist I floss every day</div><div style="text-align:right;color:#888;font-size:26px">@someone_else</div></div>`),
+ mk1(`<div class="row"><div class="av" style="background:#FF7A6B">YC</div><div style="font-weight:700;font-size:30px">your_clinic</div><span class="tag" style="margin-left:auto;background:#FFE3DF;color:#C2412F">STOCK PHOTO</span></div>
+  <div style="margin-top:30px;height:330px;border-radius:22px;background:linear-gradient(135deg,#F6D5C8,#E9B7A6);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden">
+  <svg width="360" height="160" viewBox="0 0 360 160"><path d="M20 40 Q180 190 340 40" fill="#fff" stroke="#C97C68" stroke-width="10"/><path d="M60 62 L300 62" stroke="#E8CFC6" stroke-width="4"/></svg>
+  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-20deg);font-weight:800;font-size:56px;color:rgba(255,255,255,.55);letter-spacing:6px">STOCK&nbsp;&nbsp;STOCK</div></div>`),
+ mk1(`<div class="row"><div class="av" style="background:#FF7A6B">YC</div><div style="font-weight:700;font-size:30px">your_clinic</div><span class="tag" style="margin-left:auto;background:#FFE3DF;color:#C2412F">GENERIC</span></div>
+  <div style="margin-top:30px;height:330px;border-radius:22px;background:linear-gradient(135deg,#FFE8A3,#FFC96B);display:flex;align-items:center;justify-content:center;gap:16px;font-family:Serif;font-style:italic;font-size:76px;color:#5A3B00">${ICON.sparkle('#5A3B00')}Happy Monday!</div>`),
+];
+const thumb=$('div','',s1,ICON.hand('#F4F1EA'));Object.assign(thumb.style,{position:'absolute',left:'700px',top:'1080px'});
+const skipped=$('div','pill',s1,'Skipped');Object.assign(skipped.style,{left:'390px',top:'860px',background:'#FF7A6B',color:'#0B1730',fontSize:'54px',padding:'22px 48px'});
+
+// --- S2 content: valuable carousel card -> share sheet -> sent toast
+const s2=scenes[2].el;
+const c2=$('div','card',s2);Object.assign(c2.style,{left:'170px',top:'620px',width:'740px',height:'560px',padding:'34px',background:'#13233F',color:'#fff'});
+c2.innerHTML=`<div class="row"><div class="av" style="background:#2FD3C4;color:#13233F">YC</div><div style="font-weight:700;font-size:30px">your_clinic</div><span class="tag" style="margin-left:auto;background:rgba(47,211,196,.18);color:#2FD3C4">1 / 5</span></div>
+<div style="margin-top:34px;font-weight:800;font-size:58px;line-height:1.05;letter-spacing:-1.5px">What to do if a filling falls out on a weekend</div>
+<div style="margin-top:26px;font-size:28px;color:#9FB3C8">Save this. Send it to someone who needs it.</div>
+<div class="row" style="position:absolute;left:34px;bottom:30px;gap:30px">${ICON.heart('#fff')}${ICON.comment('#fff')}<span id="s2send">${ICON.send('#fff')}</span></div>`;
+const tap=$('div','',s2);Object.assign(tap.style,{position:'absolute',width:'120px',height:'120px',borderRadius:'50%',border:'6px solid #2FD3C4',left:'318px',top:'1080px'});
+const sheet=$('div','card',s2);Object.assign(sheet.style,{left:'120px',top:'930px',width:'840px',height:'300px',padding:'30px 36px'});
+const people=[['SA','#E88D67','Sara'],['MK','#5B8DEF','Mike'],['M','#2FD3C4','Mum'],['JR','#B07BE0','Jess']];
+sheet.innerHTML=`<div style="width:90px;height:8px;border-radius:4px;background:#D6DCE5;margin:0 auto 22px"></div><div style="font-weight:700;font-size:30px;margin-bottom:22px">Send to</div>
+<div class="row" style="gap:44px">${people.map(([i,c,n],k)=>`<div style="text-align:center;position:relative"><div class="av" style="width:110px;height:110px;font-size:36px;background:${c}">${i}</div><div style="font-size:24px;margin-top:10px;font-weight:600">${n}</div>${k===2?'<div id="pick" style="position:absolute;right:-6px;top:-6px;width:46px;height:46px;border-radius:50%;background:#13233F;display:flex;align-items:center;justify-content:center;border:4px solid #fff">'+ICON.check('#2FD3C4')+'</div>':''}</div>`).join('')}</div>`;
+const toast=$('div','pill',s2,`<span style="display:inline-flex;align-items:center;gap:14px">${ICON.check('#2FD3C4')}Sent to Mum</span>`);Object.assign(toast.style,{left:'0px',top:'1165px',background:'#13233F',color:'#fff',fontSize:'36px',zIndex:5});
+
+// --- S3 content: repost crossed, three originals ticked
+const s3=scenes[3].el;
+const chips3=[['Reposts','x'],['Your team','c'],['Your clinic','c'],['Your answers','c']].map(([t,k],i)=>{const p=$('div','pill',s3,`<span style="display:inline-flex;align-items:center;gap:18px"><span style="width:56px;height:56px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:${k==='x'?'#FF7A6B':'#fff'}">${k==='x'?ICON.x('#0B1730'):ICON.check('#0F7F73')}</span><span class="lbl">${t}</span></span>`);
+  Object.assign(p.style,{left:'0px',top:(620+i*150)+'px',background:k==='x'?'rgba(11,23,48,.55)':'#0B1730',color:'#fff',fontSize:'46px',padding:'22px 40px 22px 24px'});return p});
+const strike=$('div','',s3);Object.assign(strike.style,{position:'absolute',height:'6px',background:'#FF7A6B',borderRadius:'3px',top:'660px'});
+
+// --- S4 content: comment composer typing ORIGINAL, posted comment with heart
+const s4=scenes[4].el;
+const comp=$('div','card',s4);Object.assign(comp.style,{left:'110px',top:'760px',width:'860px',height:'150px',padding:'0 30px',display:'flex',alignItems:'center',gap:'24px'});
+comp.innerHTML=`<div class="av" style="background:#E88D67">DR</div><div id="typed" style="flex:1;font-size:40px;font-weight:600;color:#13233F"></div><div id="post" style="font-weight:800;font-size:34px;color:#9FB3C8">Post</div>`;
+const posted=$('div','card',s4);Object.assign(posted.style,{left:'110px',top:'960px',width:'860px',height:'150px',padding:'0 30px',display:'flex',alignItems:'center',gap:'24px',background:'#0B1730',color:'#fff',border:'2px solid rgba(47,211,196,.35)'});
+posted.innerHTML=`<div class="av" style="background:#E88D67">DR</div><div style="flex:1"><div style="font-size:24px;color:#9FB3C8;font-weight:600">dr.rahman_dental \u00B7 now</div><div style="font-size:42px;font-weight:800;letter-spacing:1px">ORIGINAL</div></div><span id="ph">${ICON.heart('#FF7A6B','#FF7A6B')}</span>`;
+const caret=$('div','',s4);Object.assign(caret.style,{position:'absolute',width:'4px',height:'50px',background:'#2FD3C4',top:'810px'});
+
+// --- S5 end card
+const s5=scenes[5].el;
+const brand=$('div','',s5,`<div style="display:flex;align-items:center;justify-content:center;gap:26px"><div style="width:84px;height:84px;border-radius:24px;background:#2FD3C4"></div><div style="font-weight:800;font-size:84px;letter-spacing:10px">FIRAS DIGITAL</div></div>
+<div style="font-family:Serif;font-style:italic;font-size:76px;text-align:center;margin-top:30px;color:#F4F1EA">We grow dental practices.</div>`);
+Object.assign(brand.style,{position:'absolute',left:'0',right:'0',top:'720px'});
+const follow=$('div','pill',s5,'Follow @firasdigital_dental');Object.assign(follow.style,{left:'0',top:'1060px',background:'#2FD3C4',color:'#0B1730',fontSize:'40px'});
+
+// ---------------- persistent overlays ----------------
+const topBar=$('div','');topBar.id='top';topBar.innerHTML=`<div id="handle"><div id="dot"></div><span>@FIRASDIGITAL_DENTAL</span></div><div id="chip"></div>`;
+const chip=topBar.querySelector('#chip');
+const caps=$('div','');caps.id='caps';
+const smile=$('div','');smile.id='smile';
+smile.innerHTML=`<svg width="1080" height="90" viewBox="0 0 1080 90"><path id="sm0" d="M60 18 Q540 120 1020 18" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4" stroke-linecap="round"/><path id="sm1" d="M60 18 Q540 120 1020 18" fill="none" stroke="#2FD3C4" stroke-width="6" stroke-linecap="round"/><circle id="smd" r="11" fill="#2FD3C4"/></svg>`;
+const sm1=smile.querySelector('#sm1'),smd=smile.querySelector('#smd'),sm0=smile.querySelector('#sm0');const SL=sm1.getTotalLength();sm1.style.strokeDasharray=SL;
+
+// caption words per line (timed by character share)
+const CAPW=LINES.map(L=>{const ws=L.t.split(' ');const tot=ws.reduce((a,w)=>a+w.length+1,0);let acc=0;
+  return ws.map(w=>{const s=L.s+(acc/tot)*(L.e-L.s);acc+=w.length+1;return {w,s,e:L.s+(acc/tot)*(L.e-L.s)}})});
+let capLine=-1,capEls=[];
+
+// ---------------- render(t) ----------------
+const sceneAt=t=>{for(let k=0;k<SC.length;k++) if(t<SC[k].end) return k; return 5};
+const startOf=k=>k<SC.length?SC[k].start:END_START, endOf=k=>k<SC.length?SC[k].end:TOTAL;
+const TR=0.45; // swipe-up transition length
+window.render=function(t){
+  const k=sceneAt(t);
+  // which scenes are visible (transition straddles the boundary at start of scene k)
+  scenes.forEach((s,i)=>{s.el.style.display='none'});
+  const b=startOf(k); const tp=k>0?P(t,b-TR/2,b+TR/2):1;
+  const show=(i,y,bl)=>{const s=scenes[i];s.el.style.display='block';s.el.style.zIndex=i;s.el.style.transform=`translateY(${y}px)`;s.el.style.filter=bl>0.2?`blur(${bl}px)`:'none';};
+  // next-scene pre-roll: if within TR/2 before the next boundary, show both
+  const nb=endOf(k); const pre=(k<5 && t>nb-TR/2)?P(t,nb-TR/2,nb+TR/2):null;
+  if(pre!==null){const e=eio(pre);show(k,-1920*e,14*Math.sin(Math.PI*pre));show(k+1,1920*(1-e),14*Math.sin(Math.PI*pre));}
+  else if(tp<1){const e=eio(tp);show(k-1,-1920*e,14*Math.sin(Math.PI*tp));show(k,1920*(1-e),14*Math.sin(Math.PI*tp));}
+  else show(k,0,0);
+  for(let i=0;i<6;i++) if(scenes[i].el.style.display==='block') renderScene(i,t);
+  // overlays
+  const lightBg = (scenes[2].el.style.display==='block' && Math.abs(parseFloat(scenes[2].el.style.transform.split('(')[1]))<960);
+  topBar.style.color= lightBg?'#13233F':'#fff'; chip.style.borderColor= lightBg?'rgba(19,35,63,.25)':'rgba(255,255,255,.25)';
+  chip.textContent=CHIP[k]; setT(topBar,{o:eo(P(t,0.05,0.6))});
+  renderCaps(t,lightBg);
+  const prog=cl(t/TOTAL); sm1.style.strokeDashoffset=SL*(1-prog); const pt=sm1.getPointAtLength(SL*prog); smd.setAttribute('cx',pt.x);smd.setAttribute('cy',pt.y);
+  sm0.setAttribute('stroke',lightBg?'rgba(19,35,63,.15)':'rgba(255,255,255,.16)');
+  smile.style.opacity=t>END_START+0.3?1-P(t,END_START+0.3,END_START+0.8)*0.0:1;
+};
+function headIn(i,t,t0){const ws=scenes[i].words;ws.forEach((w,j)=>{const p=eo(P(t,t0+j*0.06,t0+j*0.06+0.5));setT(w,{y:46*(1-p),o:p,b:10*(1-p)})})}
+function renderScene(i,t){
+  const s0=startOf(i), e0=endOf(i), sc=scenes[i];
+  // slow push-in + glow drift
+  const pp=P(t,s0,e0); sc.head.style.transform=`scale(${1+0.025*eio(pp)})`; sc.glow.style.transform=`translate(${-30*pp}px,${20*pp}px)`;
+  headIn(i,t,s0+0.12);
+  if(i===0){
+    const p=spring(P(t,0.45,1.35)); setT(c0,{y:220*(1-p),s:0.9+0.1*p,o:cl(P(t,0.45,0.75))});
+    // card leans toward each question as it's spoken
+    const L=LINES[1]; const q1t=L.s+(L.e-L.s)*0.55, q2t=L.s+(L.e-L.s)*0.88;
+    const a=back(P(t,q1t,q1t+0.45)), bq=back(P(t,q2t,q2t+0.45));
+    setT(q1,{y:60*(1-a),s:0.6+0.4*a,r:-4*a,o:cl(P(t,q1t,q1t+0.2))}); setT(q2,{y:60*(1-bq),s:0.6+0.4*bq,r:4*bq,o:cl(P(t,q2t,q2t+0.2))});
+    const sendGlow=P(t,q2t,q2t+0.3); document.getElementById('s0send').innerHTML=ICON.send(sendGlow>0.5?'#2FD3C4':'#13233F');
+  }
+  if(i===1){
+    const ls=[2,3,4].map(n=>LINES[n]);
+    fc.forEach((c,j)=>{const inT=ls[j].s-0.15, outT=j<2?ls[j+1].s-0.2:LINES[5].s-0.1;
+      const pin=spring(P(t,inT,inT+0.7)), pout=ei(P(t,outT,outT+0.32));
+      setT(c,{y:700*(1-pin)-1500*pout,r:-9*pout,s:1-0.04*pout,o:cl(P(t,inT,inT+0.15))*(1-P(t,outT+0.2,outT+0.32)),b:18*pout});
+      c.style.zIndex=10+j});
+    // thumb swipes up at each flick
+    let ty=0,to=0;[1,2,3].forEach(j=>{const ft=(j<3?ls[j].s-0.2:LINES[5].s-0.1);const p=P(t,ft-0.25,ft+0.35);if(p>0&&p<1){ty=-260*eio(p);to=Math.sin(Math.PI*p)}});
+    setT(thumb,{y:ty,o:to,r:-8});
+    const sk=back(P(t,LINES[5].s+0.1,LINES[5].s+0.6)); setT(skipped,{s:0.5+0.5*sk,r:-6*sk,o:cl(P(t,LINES[5].s+0.1,LINES[5].s+0.25))});
+  }
+  if(i===2){
+    const L7=LINES[6],L8=LINES[7];
+    const pin=spring(P(t,L7.s-0.1,L7.s+0.7)); setT(c2,{y:260*(1-pin),s:0.92+0.08*pin,o:cl(P(t,L7.s-0.1,L7.s+0.15))});
+    const tapT=L7.e-0.7; const tp=P(t,tapT,tapT+0.5); setT(tap,{s:0.4+0.9*eo(tp),o:Math.sin(Math.PI*tp)});
+    document.getElementById('s2send').innerHTML=ICON.send(t>tapT+0.1?'#2FD3C4':'#fff');
+    const sh=spring(P(t,tapT+0.25,tapT+0.95)), shx=ei(P(t,L8.s+0.85,L8.s+1.15)); setT(sheet,{y:520*(1-sh)+600*shx,o:cl(P(t,tapT+0.25,tapT+0.4))*(1-shx)}); sheet.style.zIndex=4;
+    const pk=back(P(t,L8.s+0.3,L8.s+0.7)); setT(document.getElementById('pick'),{s:pk,o:cl(P(t,L8.s+0.3,L8.s+0.4))});
+    toast.style.left=((1080-toast.offsetWidth)/2)+'px'; const ts=back(P(t,L8.s+1.05,L8.s+1.5)); setT(toast,{y:-30*(1-ts),s:1.15*(0.7+0.3*ts),o:cl(P(t,L8.s+1.05,L8.s+1.2))});
+    // lift the card a little when the sheet arrives
+    c2.style.top=(620-40*eio(P(t,tapT+0.25,tapT+0.95)))+'px';
+  }
+  if(i===3){
+    const L9=LINES[8],L10=LINES[9]; const cw=CAPW[9];
+    const times=[L9.s+(L9.e-L9.s)*0.55, cw[2].s, cw[5].s, cw[8].s];
+    chips3.forEach((c,j)=>{const p=spring(P(t,times[j]-0.05,times[j]+0.6)); const w=c.offsetWidth; c.style.left=((1080-w)/2)+'px';
+      setT(c,{x:-500*(1-p)*(j%2?-1:1),o:cl(P(t,times[j]-0.05,times[j]+0.12)),s:j===0?1-0.1*P(t,times[1],times[1]+0.4):1})});
+    const c=chips3[0], w=c.offsetWidth, sp=eo(P(t,times[0]+0.55,times[0]+0.9));
+    strike.style.left=((1080-w)/2+90)+'px'; strike.style.width=((w-120)*sp)+'px'; strike.style.top='660px'; strike.style.opacity=chips3[0].style.opacity;
+    strike.style.transform=chips3[0].style.transform.replace(/translate\([^)]*\)/,'translate(0px,0px)');
+  }
+  if(i===4){
+    const L11=LINES[10],L12=LINES[11];
+    const pin=spring(P(t,L11.s,L11.s+0.7)); setT(comp,{y:200*(1-pin),o:cl(P(t,L11.s,L11.s+0.15))});
+    const word='ORIGINAL'; const n=Math.floor(word.length*P(t,L12.s,L12.e-0.25)); const typed=document.getElementById('typed');
+    typed.textContent=n>0?word.slice(0,n):'Add a comment\u2026'; typed.style.color=n>0?'#13233F':'#9FB3C8'; typed.style.letterSpacing=n>0?'1px':'0';
+    const postT=L12.e-0.1; document.getElementById('post').style.color=n>=word.length?'#0F7F73':'#9FB3C8';
+    // caret position after text
+    const r=typed.getBoundingClientRect(), sr=stage.getBoundingClientRect(); const txtW=n>0?measure(word.slice(0,n)):0;
+    caret.style.left=(r.left-sr.left+txtW+6)+'px'; caret.style.top=(parseFloat(comp.style.top)+50+200*(1-pin))+'px';
+    caret.style.opacity=(t>L11.s+0.4 && t<postT && Math.floor(t*2.5)%2===0)?1:0;
+    const ps=spring(P(t,postT,postT+0.7)); setT(posted,{y:120*(1-ps),o:cl(P(t,postT,postT+0.15))});
+    const hp=P(t,postT+0.6,postT+1.1); document.getElementById('ph').style.transform=`scale(${1+0.35*Math.sin(Math.PI*hp)})`;
+  }
+  if(i===5){
+    const p=eo(P(t,END_START+0.1,END_START+0.8)); setT(brand,{y:40*(1-p),o:p,b:8*(1-p),s:0.96+0.04*p});
+    const f=back(P(t,END_START+0.6,END_START+1.1)); follow.style.left=((1080-follow.offsetWidth)/2)+'px'; setT(follow,{s:0.7+0.3*f,o:cl(P(t,END_START+0.6,END_START+0.75))});
+  }
+}
+let _m; function measure(s){if(!_m){_m=document.createElement('canvas').getContext('2d');_m.font='600 40px Inter';} _m.font='600 40px Inter'; return _m.measureText(s).width+s.length*1}
+function renderCaps(t,light){
+  let li=-1; for(let i=0;i<LINES.length;i++) if(t>=LINES[i].s-0.05 && t<=LINES[i].e+0.35) li=i;
+  if(li!==capLine){caps.innerHTML='';capEls=li<0?[]:CAPW[li].map(o=>$('span','cw',caps,o.w));capLine=li}
+  if(li<0) return;
+  const L=LINES[li]; const fade=P(t,L.s-0.05,L.s+0.12)*(1-P(t,L.e+0.2,L.e+0.35));
+  caps.style.opacity=fade; caps.style.transform=`translateY(${12*(1-eo(P(t,L.s-0.05,L.s+0.2)))}px)`;
+  // long lines: shrink to fit
+  caps.style.fontSize=(L.t.length>44?46:L.t.length>32?52:58)+'px'; caps.style.flexWrap='wrap'; caps.style.rowGap='8px';
+  CAPW[li].forEach((o,j)=>{const el=capEls[j]; const cur=t>=o.s && t<o.e+0.05; const past=t>=o.e;
+    el.style.background=cur?'#2FD3C4':'transparent'; el.style.color=cur?'#0B1730':(light?'#13233F':'#fff');
+    el.style.opacity=cur||past?1:0.32; el.style.transform=cur?'scale(1.06)':'scale(1)';});
+}
+document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>
