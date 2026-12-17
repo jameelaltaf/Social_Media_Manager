@@ -35,10 +35,11 @@ export class InstagramGraph {
   private fetchImpl: FetchLike;
 
   constructor(opts: GraphOptions = {}) {
-    const c = config();
-    this.host = opts.host ?? c.META_GRAPH_HOST;
-    this.version = opts.version ?? c.META_GRAPH_VERSION;
-    this.token = opts.token ?? c.META_ACCESS_TOKEN;
+    // Standalone CLIs pass every option and must not need the full server config (database etc.).
+    const c = opts.host && opts.version && opts.token !== undefined ? null : config();
+    this.host = opts.host ?? c!.META_GRAPH_HOST;
+    this.version = opts.version ?? c!.META_GRAPH_VERSION;
+    this.token = opts.token ?? c!.META_ACCESS_TOKEN;
     this.fetchImpl = opts.fetchImpl ?? ((u, i) => fetch(u, i));
   }
 
@@ -115,6 +116,40 @@ export class InstagramGraph {
       `${objectId}/insights`,
       params,
     );
+  }
+
+  /**
+   * Business Discovery: public profile data and recent posts of another Instagram professional account,
+   * read through our own account (official endpoint; needs instagram_basic + pages_read_engagement).
+   * Meta does not return views for other accounts' media, and like_count is missing when the owner hides likes.
+   */
+  businessDiscovery(igUserId: string, username: string, mediaLimit = 25) {
+    const media = `media.limit(${Math.min(50, Math.max(1, mediaLimit))}){id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count}`;
+    return this.call<{
+      business_discovery: {
+        id: string;
+        username: string;
+        name?: string;
+        biography?: string;
+        website?: string;
+        followers_count?: number;
+        media_count?: number;
+        media?: {
+          data: {
+            id: string;
+            caption?: string;
+            media_type: string;
+            media_product_type?: string;
+            permalink?: string;
+            timestamp: string;
+            like_count?: number;
+            comments_count?: number;
+          }[];
+        };
+      };
+    }>("GET", igUserId, {
+      fields: `business_discovery.username(${username.replace(/[^A-Za-z0-9._]/g, "")}){username,name,biography,website,followers_count,media_count,${media}}`,
+    });
   }
 
   listMedia(igUserId: string, limit = 50, after?: string) {

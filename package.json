@@ -19,6 +19,7 @@
     "user:create": "tsx server/cli/create-user.ts",
     "agent": "tsx server/cli/agent.ts",
     "reel": "tsx server/cli/render-reel.ts",
+    "scan": "tsx server/cli/scan-accounts.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "test": "vitest run"
   },
