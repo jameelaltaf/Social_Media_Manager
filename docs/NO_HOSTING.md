@@ -8,6 +8,7 @@ Claude Code sessions prepare the content and a person publishes it with Meta's o
 |---|---|
 | Content plan, research log, results | Google Sheet **Firas Digital – Instagram content plan (@firasdigital_dental)**, ID `1StHGa6zDXZ9xY-B7tOr9RCobdkF-CSeUMhy1yuljQis` |
 | Images and carousels | Canva (designs linked from the sheet's *Media link* column) |
+| Reels | Text-and-motion MP4s rendered with `npm run reel`, stored in the Drive folder *Firas Digital – Instagram Reels* (ID `1-_YZkSbOe8C-60bY9zg4KGN7hM4mqZtL`). Silent: the person adds a sound in the Instagram app. |
 | Scheduling and publishing | Meta Business Suite → Planner (business.facebook.com), done by a person |
 | Stats | Meta Business Suite → Insights, copied by a person into the sheet's *Results* tab |
 
