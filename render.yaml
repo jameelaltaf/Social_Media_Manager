@@ -1,0 +1,43 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repo and branch.
+# Secrets marked sync: false are entered in Render's dashboard, never committed.
+services:
+  - type: web
+    name: firas-ig-growth-manager
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter            # always-on: the scheduler must run every 5 minutes (free instances sleep)
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: media
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MEDIA_DIR
+        value: /data/media
+      - key: APP_TIMEZONE
+        value: America/Toronto
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: IG_USER_ID
+        value: "17841423846852472"
+      - key: IG_USERNAME
+        value: firasdigital_dental
+      - key: META_GRAPH_VERSION
+        value: v23.0
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL          # Neon pooled connection string with sslmode=require
+        sync: false
+      - key: BOOTSTRAP_OWNER_EMAIL # first owner on an empty database; remove after first sign-in
+        sync: false
+      - key: BOOTSTRAP_OWNER_PASSWORD
+        sync: false
+      - key: META_ACCESS_TOKEN     # long-lived Instagram Graph API token
+        sync: false
+      - key: ANTHROPIC_API_KEY     # optional: server-side agents
+        sync: false

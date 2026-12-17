@@ -29,7 +29,9 @@ export type Config = z.infer<typeof schema>;
 let cached: Config | null = null;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  // On Render, fall back to the service's own public https URL when PUBLIC_BASE_URL isn't set.
+  const withDefaults = !env.PUBLIC_BASE_URL && env.RENDER_EXTERNAL_URL ? { ...env, PUBLIC_BASE_URL: env.RENDER_EXTERNAL_URL } : env;
+  const parsed = schema.safeParse(withDefaults);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid configuration: ${issues}`);

@@ -45,21 +45,20 @@ It does this with six AI agents and a dashboard. Nothing reaches Instagram witho
 ### 2. Database (Neon)
 Create a Neon project and copy its pooled connection string (with `sslmode=require`) into `DATABASE_URL`. Migrations run automatically on start.
 
-### 3. App (Railway)
-Deploy this repo with the included `Dockerfile` and `railway.json`. The image includes ffmpeg. Add a **volume mounted at `/data`** so media files persist (`MEDIA_DIR=/data/media`). Then set these variables:
+### 3. App (Render)
+The repo includes a Render Blueprint (`render.yaml`) and a `Dockerfile` with ffmpeg.
+1. In Render, go to **New → Blueprint** and connect this GitHub repository and branch.
+2. Render creates a **Starter** web service with a 5 GB disk at `/data`. Media files are kept there, and `SESSION_SECRET` is generated for you. The service must be always on, because the scheduler publishes due posts every 5 minutes and free instances sleep.
+3. Enter the secrets when prompted. They are never stored in the repo:
 
 | Variable | Notes |
 |---|---|
-| `DATABASE_URL` | Neon connection string |
-| `PUBLIC_BASE_URL` | e.g. `https://<service>.up.railway.app` |
-| `SESSION_SECRET` | long random string |
-| `BOOTSTRAP_OWNER_EMAIL`, `BOOTSTRAP_OWNER_PASSWORD` | creates the first owner on an empty database. Remove them after first login. |
-| `META_ACCESS_TOKEN` (secret), `IG_USER_ID`, `IG_USERNAME` | Instagram |
-| `ANTHROPIC_API_KEY` (secret, optional) | enables server-side agents. Without it, agents run from Claude Code. |
-| `APP_TIMEZONE` | default `America/Toronto` |
-| `SCHEDULER_ENABLED` | `true` to run the weekly automation |
+| `DATABASE_URL` | Neon pooled connection string (`sslmode=require`) |
+| `BOOTSTRAP_OWNER_EMAIL`, `BOOTSTRAP_OWNER_PASSWORD` | create the first owner on an empty database. Remove them after first sign-in. |
+| `META_ACCESS_TOKEN` | long-lived Instagram Graph API token |
+| `ANTHROPIC_API_KEY` | optional. Enables server-side agents. |
 
-See `.env.example` for all options.
+`PUBLIC_BASE_URL` defaults to Render's own `https://<service>.onrender.com` address. Set it only if you add a custom domain. Other hosts work too: build the Dockerfile, mount a persistent disk at `/data`, and set the variables in `.env.example`.
 
 ### 4. Users
 Sign in as the owner. Then go to Settings → Users to add approvers, editors and viewers, and mark licensed clinicians as *clinical reviewers*. Create an **agent API token** for Claude Code sessions there too.
