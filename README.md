@@ -3,6 +3,8 @@
 **Firas Digital – AI Instagram Growth Manager** for the *Dental & Aesthetics Growth* page (@firasdigital_dental).
 *We Grow Dental Practices. You Create Smiles.*
 
+> **Current mode: no hosting.** The app isn't deployed yet. Claude Code prepares posts in a Google Sheet and a person publishes them through Meta Business Suite. See [`docs/NO_HOSTING.md`](docs/NO_HOSTING.md).
+
 It runs the weekly loop **research → strategy → content creation → creative preview → approval → publishing → analytics**.
 It does this with six AI agents and a dashboard. Nothing reaches Instagram without an explicit human approval of the exact post.
 

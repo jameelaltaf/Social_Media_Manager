@@ -11,6 +11,11 @@ Backend (Express + Postgres) owns all data and the approval gate. Frontend is a 
 - Never invent treatment benefits, medical statistics or testimonials. No guarantees of patients or revenue. Treatment-related claims are flagged for clinician review.
 - A Reel storyboard is not a video. Only say a video exists when an actual file is attached.
 
+## Current mode: no hosting (see `docs/NO_HOSTING.md`)
+The Render deploy is on hold. Work goes into the Google Sheet `1StHGa6zDXZ9xY-B7tOr9RCobdkF-CSeUMhy1yuljQis` via the Sheets connector, using `/sheet-research`, `/sheet-plan` and `/sheet-revise`. Images and carousels are designed in Canva.
+- In the sheet, Claude sets Status only to `Draft` or `Ready for review`. `Approved`, `Scheduled in Meta` and `Posted` belong to a person, who publishes through Meta Business Suite.
+- Claude never writes numbers into the `Results` tab. Those are copied from Meta by a person.
+
 ## Working with the API from Claude Code
 Use `npm run agent -- <METHOD> /api/<path> [json|@file]` with `FD_API_URL` and `FD_AGENT_TOKEN` set. Record MCP-based work with `POST /api/agents/runs/external` so it appears in the AI Agents panel.
 
